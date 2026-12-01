@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -33,10 +36,21 @@ jobs:
           gradle-version: 8.7
           cache-disabled: true
 
-      - name: Build debug APK
+      - name: Build APK
         run: gradle -p "$PROJECT_ROOT" assembleDebug --no-daemon --stacktrace
+
+      - name: Name the APK
+        run: cp "$PROJECT_ROOT"/app/build/outputs/apk/debug/*.apk NeonFrag.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: NeonFrag-debug-apk
-          path: ${{ env.PROJECT_ROOT }}/app/build/outputs/apk/debug/*.apk
+          name: NeonFrag-apk
+          path: NeonFrag.apk
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: NeonFrag build ${{ github.run_number }}
+          files: NeonFrag.apk
+          make_latest: true
